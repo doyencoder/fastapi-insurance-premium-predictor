@@ -1,7 +1,7 @@
 # ML Model with FastAPI
 
 ## Overview
-- FastAPI backend exposes `/predict`, loading a trained RandomForest pipeline (`model.pkl`) to return an insurance premium category.
+- FastAPI backend exposes `/predict`, loading a trained RandomForest pipeline via [backend/model_artifacts/predict.py](backend/model_artifacts/predict.py) to return an insurance premium category.
 - Streamlit frontend collects inputs (age, weight, height, income, smoker, city, occupation) and calls the API.
 - Backend response includes `predicted_category`, `confidence`, and per-class probabilities; the UI currently shows only the category.
 
@@ -9,21 +9,23 @@
 ```
 ML Model with FastAPI/
 ├─ backend/
-│  ├─ app/
-│  │  └─ main.py              # FastAPI app and inference endpoint
-│  ├─ data/
-│  │  └─ insurance.csv        # Training data (if needed)
+│  ├─ main.py                   # FastAPI app and inference endpoint
+│  ├─ config/
+│  │  └─ city_tier.py           # Tier lookup for cities
 │  ├─ model_artifacts/
-│  │  └─ model.pkl            # Trained pipeline
-│  ├─ requirements.txt        # Backend deps (FastAPI, sklearn, etc.)
-│  └─ tests/                  # Placeholder for backend tests
+│  │  ├─ model.pkl              # Trained pipeline
+│  │  └─ predict.py             # Model loading + inference helper
+│  ├─ schemas/
+│  │  └─ __init__.py            # Pydantic model for request payload
+│  └─ requirements.txt          # Backend deps (FastAPI, sklearn, etc.)
 ├─ frontend/
-│  ├─ app/
-│  │  └─ frontend.py          # Streamlit UI
-│  └─ requirements.txt        # Frontend deps (Streamlit, requests)
-├─ notebooks/
-│  └─ fastapi_ml_model.ipynb  # Model exploration/training
-└─ venv/                      # (Optional) Python virtual environment
+│  ├─ frontend.py               # Streamlit UI
+│  └─ requirements.txt          # Frontend deps (Streamlit, requests)
+├─ model training/
+│  ├─ notebook.ipynb            # Model exploration/training
+│  └─ data/
+│     └─ insurance.csv          # Training data
+└─ README.md
 ```
 
 ## Tech Stack
@@ -43,7 +45,7 @@ ML Model with FastAPI/
 - Pipeline steps:
   - ColumnTransformer: OneHotEncode categorical (`age_group`, `lifestyle_risk`, `occupation`, `city_tier`); passthrough numeric (`bmi`, `income_lpa`).
   - Estimator: RandomForestClassifier(random_state=42).
-  - Serialized to `backend/model_artifacts/model.pkl` after train/test split evaluation.
+  - Serialized to backend/model_artifacts/model.pkl after train/test split evaluation.
 
 ### Inference Flow (diagram)
 ```
@@ -75,15 +77,15 @@ pip install -r frontend/requirements.txt
 ## Running
 - Start API (from repo root):
 ```
-uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```
-  - Loads model from `backend/model_artifacts/model.pkl` via a relative path.
+  - Loads model from backend/model_artifacts/model.pkl via [backend/model_artifacts/predict.py](backend/model_artifacts/predict.py).
 
 - Start Streamlit UI (new terminal, venv active):
 ```
-streamlit run frontend/app/frontend.py
+streamlit run frontend/frontend.py
 ```
-  - Ensure `API_URL` in `frontend/app/frontend.py` points to the backend (default http://127.0.0.1:8000/predict).
+  - Ensure API_URL in frontend/frontend.py points to the backend (default http://127.0.0.1:8000/predict).
 
 ## API
 - POST `/predict`
